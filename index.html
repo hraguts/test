@@ -95,6 +95,25 @@
         .remove-btn { background: var(--danger); color: white; border: none; padding: 0; font-size: 18px; border-radius: 6px; cursor: pointer;}
         .checkbox-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--text); }
         .checkbox-row input { width: auto; }
+
+        /* IBAN toggle button */
+        .iban-toggle-btn {
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--input-bg);
+            color: var(--input-text);
+            font-weight: 600;
+            font-size: 12px;
+            cursor: pointer;
+            white-space: nowrap;
+            flex: none;
+        }
+        .iban-toggle-btn.active {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
         
         /* --- INVOICE PREVIEW STYLES --- */
         #invoice-preview {
@@ -160,7 +179,7 @@
         .bottom-section {
             display: flex;
             justify-content: space-between;
-            align-items: flex-end; /* This aligns the bottom of the signature with the bottom of the totals */
+            align-items: flex-end;
             margin-top: 20px;
         }
 
@@ -320,6 +339,13 @@
                 <label for="sup-tic-toggle" style="margin:0; cursor:pointer; font-weight: 600;">Show TIC</label>
             </div>
             <input type="text" id="sup-tic" placeholder="TIC Number" style="margin-top: 5px;" disabled>
+
+            <!-- Bank Account (always enabled) + IBAN toggle -->
+            <label style="margin-top: 15px;">Bank Account</label>
+            <div style="display:flex; gap:8px; align-items:center; margin-top:5px;">
+                <input type="text" id="sup-bank" placeholder="Bank Account Number" style="flex:1;">
+                <button type="button" id="iban-toggle" class="iban-toggle-btn" onclick="toggleIbanMode()">IBAN</button>
+            </div>
             
             <div class="checkbox-row" style="margin-top: 15px; border-top: 1px solid var(--border); padding-top: 10px;">
                 <input type="checkbox" id="sup-signature-toggle" checked>
@@ -390,6 +416,7 @@
             <div id="p-sup-phone" style="font-size: 14px; color: #444;"></div>
             <div id="p-sup-vat" style="font-size: 14px; color: #444; margin-top: 5px;"></div>
             <div id="p-sup-tic" style="font-size: 14px; color: #444;"></div>
+            <div id="p-sup-bank" style="font-size: 14px; color: #444;"></div>
         </div>
         
         <!-- CENTER: INVOICE & Meta -->
@@ -524,6 +551,17 @@
         
         document.getElementById('sup-tic-toggle').checked = savedSupplier.showTic || false;
         document.getElementById('sup-tic').value = savedSupplier.tic || '';
+
+        // Bank Account (always enabled) + IBAN mode
+        document.getElementById('sup-bank').value = savedSupplier.bank || '';
+        const ibanBtn = document.getElementById('iban-toggle');
+        if (savedSupplier.isIban) {
+            ibanBtn.classList.add('active');
+        } else {
+            ibanBtn.classList.remove('active');
+        }
+        document.getElementById('sup-bank').placeholder =
+            savedSupplier.isIban ? "BE68 5390 0754 7034" : "Bank Account Number";
         
         document.getElementById('sup-signature-toggle').checked = savedSupplier.includeSignature !== false;
         
@@ -550,6 +588,14 @@
         const input = document.getElementById('sup-tic');
         input.disabled = !isChecked;
         input.style.opacity = isChecked ? "1" : "0.3";
+    }
+
+    function toggleIbanMode() {
+        const btn = document.getElementById('iban-toggle');
+        const input = document.getElementById('sup-bank');
+        btn.classList.toggle('active');
+        const isIban = btn.classList.contains('active');
+        input.placeholder = isIban ? "BE68 5390 0754 7034" : "Bank Account Number";
     }
 
     function toggleClTrade() {
@@ -644,6 +690,8 @@
             vat: document.getElementById('sup-vat').value,
             showTic: document.getElementById('sup-tic-toggle').checked,
             tic: document.getElementById('sup-tic').value,
+            bank: document.getElementById('sup-bank').value,
+            isIban: document.getElementById('iban-toggle').classList.contains('active'),
             includeSignature: document.getElementById('sup-signature-toggle').checked
         };
         localStorage.setItem('mardikian_supplier', JSON.stringify(supplierData));
@@ -657,6 +705,11 @@
         
         document.getElementById('p-sup-vat').textContent = (supplierData.showVat && supplierData.vat) ? "VAT: " + supplierData.vat : "";
         document.getElementById('p-sup-tic').textContent = (supplierData.showTic && supplierData.tic) ? "TIC: " + supplierData.tic : "";
+
+        // Bank Account / IBAN
+        const bankVal = supplierData.bank;
+        document.getElementById('p-sup-bank').textContent =
+            bankVal ? (supplierData.isIban ? "IBAN: " : "Bank Account No.: ") + bankVal : "";
 
         // Client Details
         document.getElementById('p-cl-name').textContent = document.getElementById('cl-name').value;
